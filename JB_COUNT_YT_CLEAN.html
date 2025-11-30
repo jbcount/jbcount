@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JB COUNT - YouTube Stats</title>
+<style>
+body { font-family: Arial, sans-serif; background:#111; color:white; text-align:center; margin:0; padding:0;}
+header { background:#222; padding:20px; display:flex; align-items:center; justify-content:center; gap:15px; box-shadow:0 4px 6px rgba(0,0,0,0.5);}
+header img { height:50px; }
+header h1 { font-size:28px; margin:0; color:#ff0000; }
+.container { padding:20px; }
+input { padding:12px; width:250px; border-radius:8px; border:none; margin-bottom:15px; font-size:16px; }
+button { padding:12px 25px; border:none; border-radius:8px; background:#ff0000; color:white; cursor:pointer; font-size:16px; transition: transform 0.2s; }
+button:hover { transform:scale(1.05); }
+#results { margin-top:40px; }
+#results img { border-radius:50%; margin-top:15px; border:3px solid #ff0000; }
+.stat { font-size:20px; margin:10px 0; }
+</style>
+</head>
+<body>
+
+<header>
+<img src="https://i.imgur.com/6f3V1gM.png" alt="JB Logo">
+<h1>JB COUNT</h1>
+</header>
+
+<div class="container">
+<p>Enter a YouTube channel name:</p>
+<input type="text" id="search" placeholder="Search channel name..."><br>
+<button onclick="searchChannel()">Search</button>
+<div id="results"></div>
+</div>
+
+<script>
+const API_KEY = "AIzaSyD9WEqrihUgiGqrO8CF-ojwNeC_uPcV7RA";
+
+function animateNumber(el, target) {
+  let current = 0;
+  const increment = target / 100;
+  const interval = setInterval(() => {
+    current += increment;
+    if (current >= target) { current = target; clearInterval(interval); }
+    el.textContent = Math.floor(current);
+  }, 15);
+}
+
+async function searchChannel() {
+  const query = document.getElementById("search").value;
+  if (!query) return alert("Type a channel name!");
+  document.getElementById("results").innerHTML = "<p>Searching...</p>";
+
+  const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&key=${API_KEY}`;
+  const res = await fetch(searchUrl);
+  const data = await res.json();
+  if (!data.items || data.items.length===0) { document.getElementById("results").innerHTML="<p>No channel found.</p>"; return; }
+
+  const channelId = data.items[0].id.channelId;
+  const statsUrl = `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=${channelId}&key=${API_KEY}`;
+  const statsRes = await fetch(statsUrl);
+  const info = (await statsRes.json()).items[0];
+
+  const name = info.snippet.title;
+  const image = info.snippet.thumbnails.high.url;
+  const subs = parseInt(info.statistics.subscriberCount);
+  const views = parseInt(info.statistics.viewCount);
+  const videos = parseInt(info.statistics.videoCount);
+
+  document.getElementById("results").innerHTML = `
+    <h2>${name}</h2>
+    <img src="${image}" width="120">
+    <p class="stat"><strong>Channel ID:</strong> ${channelId}</p>
+    <p class="stat"><strong>Subscribers:</strong> <span id="subs">0</span></p>
+    <p class="stat"><strong>Total Views:</strong> <span id="views">0</span></p>
+    <p class="stat"><strong>Video Count:</strong> <span id="videos">0</span></p>
+  `;
+
+  animateNumber(document.getElementById("subs"), subs);
+  animateNumber(document.getElementById("views"), views);
+  animateNumber(document.getElementById("videos"), videos);
+}
+</script>
+
+</body>
+</html>
